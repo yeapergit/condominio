@@ -1,0 +1,11 @@
+<div class="row g-3">
+  <div class="col-6"><label class="form-label">Valor (€) *</label>
+    <input class="form-control" name="valor" inputmode="decimal" required placeholder="0,00"
+           value="{{ ('%.2f'|format(valor_sugerido / 100))|replace('.', ',') if valor_sugerido else '' }}"></div>
+  <div class="col-6"><label class="form-label">Data *</label>
+    <input class="form-control" type="date" name="data" required value="{{ hoje.isoformat() }}"></div>
+  <div class="col-6"><label class="form-label">Método</label>
+    <select class="form-select" name="metodo">{% for k, v in METODOS_PAGAMENTO.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+  <div class="col-6"><label class="form-label">Referência</label><input class="form-control" name="referencia" maxlength="80"></div>
+  <div class="col-12"><label class="form-label">Notas</label><input class="form-control" name="notas" maxlength="255"></div>
+</div>

@@ -1,0 +1,98 @@
+name: CI/CD
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+# Por omissão, só leitura do repositório. O job de deploy pede o mínimo extra de que precisa.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Lint e testes (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Instalar dependências
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint (ruff, inclui regras de segurança)
+        run: ruff check . --output-format github
+
+      - name: Testes com cobertura
+        run: pytest --cov --cov-report=term --cov-report=xml
+
+      - name: Migrações aplicam numa base vazia
+        env:
+          DATABASE_URL: sqlite:////tmp/ci-migracoes.db
+          SECRET_KEY: ci-only
+        run: flask --app wsgi db upgrade
+
+      - name: Guardar relatório de cobertura
+        if: matrix.python == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage.xml
+          retention-days: 7
+
+  deploy:
+    name: Deploy para Azure App Service
+    needs: test
+    # Só a partir do main, e só depois de o Azure estar configurado (variável AZURE_WEBAPP_NAME definida).
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AZURE_WEBAPP_NAME != ''
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net
+    permissions:
+      contents: read
+      id-token: write  # login no Azure por OIDC, sem segredos de longa duração
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar pacote
+        run: |
+          mkdir -p dist
+          cp -r condominio migrations wsgi.py requirements.txt startup.sh dist/
+          find dist -name "__pycache__" -type d -prune -exec rm -rf {} +
+
+      - name: Login no Azure (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          package: dist
+
+      - name: Verificar que a app responde
+        run: |
+          url="https://${{ vars.AZURE_WEBAPP_NAME }}.azurewebsites.net/healthz"
+          for i in $(seq 1 30); do
+            if curl -fsS "$url" | grep -q '"ok"'; then echo "App no ar"; exit 0; fi
+            echo "À espera da app ($i/30)..."; sleep 10
+          done
+          echo "A app não respondeu em $url"; exit 1

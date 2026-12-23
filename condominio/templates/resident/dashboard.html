@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kpi, estado_divida, categorias_bars, previsao_fracao %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="page-title">Olá, {{ current_user.nome.split()[0] }}</h1>
+  <p class="text-body-secondary mb-0">
+    {% for f in current_user.fracoes %}Fração {{ f.label }}{{ ' · ' if not loop.last }}{% else %}Ainda não tem frações associadas — contacte a administração.{% endfor %}
+  </p>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card kpi h-100 {{ 'border-danger' if divida > 0 }}">
+      <div class="card-body">
+        <div class="kpi-label mb-1">A minha situação</div>
+        <div class="kpi-value {{ 'text-danger' if divida > 0 }}">{{ divida|euros if divida > 0 else ('Em dia' if divida == 0 else 'Crédito ' ~ ((-divida)|euros)) }}</div>
+        <div class="mt-2">{{ estado_divida(divida) }}</div>
+        {% if divida > 0 and condominio.iban %}
+        <div class="small text-body-secondary mt-2">Pague por transferência para <span class="text-nowrap fw-semibold">{{ condominio.iban }}</span></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">{{ kpi('Próxima quota', proxima_valor|euros if proxima_data else '—', 'calendar-event', '',
+      ('Vence a ' ~ (proxima_data|data)) if proxima_data else 'Sem quotas futuras emitidas') }}</div>
+  <div class="col-6 col-md-4">{{ kpi('Caixa do condomínio', caixa|euros, 'bank', 'success',
+      'Despesas ' ~ ano ~ ': ' ~ (totais.despesas|euros)) }}</div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between"><span>Últimos movimentos</span><a href="{{ url_for('resident.conta') }}" class="small">Ver tudo</a></div>
+      <ul class="list-group list-group-flush">
+        {% for m in movimentos %}
+        <li class="list-group-item bg-transparent d-flex justify-content-between gap-2 {{ 'text-body-secondary' if m.futuro }}">
+          <span class="min-w-0"><span class="d-block text-truncate">{{ m.descricao }}</span><small class="text-body-secondary">{{ m.data|data }} · {{ m.fracao }}{{ ' · a vencer' if m.futuro }}</small></span>
+          {% if m.credito %}<span class="money text-success">+{{ m.credito|euros }}</span>{% else %}<span class="money">-{{ m.debito|euros }}</span>{% endif %}
+        </li>
+        {% else %}<li class="list-group-item bg-transparent text-body-secondary">Sem movimentos.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    {{ previsao_fracao(previsoes, ano) }}
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between"><span>Avisos</span><a href="{{ url_for('resident.avisos') }}" class="small">Ver todos</a></div>
+      <ul class="list-group list-group-flush">
+        {% for a in avisos %}
+        <li class="list-group-item bg-transparent">
+          <div class="fw-semibold">{% if a.fixado %}<i class="bi bi-pin-angle-fill text-primary me-1"></i>{% endif %}{{ a.titulo }}</div>
+          <small class="text-body-secondary">{{ a.criado_em|data }}</small>
+          <p class="small mb-0 mt-1">{{ a.corpo|truncate(140) }}</p>
+        </li>
+        {% else %}<li class="list-group-item bg-transparent text-body-secondary">Sem avisos.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-header d-flex justify-content-between"><span>Onde se gasta · {{ ano }}</span><a href="{{ url_for('resident.despesas') }}" class="small">Detalhe</a></div>
+      <div class="card-body">{{ categorias_bars(categorias[:6]) }}</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kpi, categorias_bars %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="text-body-secondary mb-0">Situação a {{ hoje|data }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.pagamentos') }}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Pagamento</a>
+    <a href="{{ url_for('admin.despesas') }}" class="btn btn-outline-secondary"><i class="bi bi-plus-lg me-1"></i>Despesa</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">{{ kpi('Saldo em caixa', caixa|euros, 'bank', 'success' if caixa >= 0 else 'danger',
+      ('Por pagar: ' ~ (por_pagar|euros)) if por_pagar else 'Sem despesas por pagar') }}</div>
+  <div class="col-6 col-xl-3">{{ kpi('Total em dívida', total_divida|euros, 'exclamation-triangle', 'danger' if total_divida else 'success',
+      devedores|length ~ ' de ' ~ n_fracoes ~ ' frações') }}</div>
+  <div class="col-6 col-xl-3">{{ kpi('Recebido ' ~ ano, totais.recebido|euros, 'graph-up-arrow', '',
+      'Taxa de cobrança: ' ~ totais.taxa_cobranca ~ '%') }}</div>
+  <div class="col-6 col-xl-3">{{ kpi('Despesas ' ~ ano, totais.despesas|euros, 'wallet2', 'warning',
+      'Fundo de reserva emitido: ' ~ (totais.fundo_reserva|euros)) }}</div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span>Recebido vs despesas · últimos 12 meses</span></div>
+      <div class="card-body"><div class="chart-box"><canvas data-chart="receitas-despesas" data-serie='{{ serie|tojson }}'
+        role="img" aria-label="Gráfico de barras: valores recebidos e despesas pagas por mês"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Despesas por categoria · {{ ano }}</div>
+      <div class="card-body">{{ categorias_bars(categorias) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Quem deve</span>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.export_devedores') }}"><i class="bi bi-download me-1"></i>CSV</a>
+      </div>
+      <div class="card-body p-0">
+        {% if devedores %}
+        <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-mobile">
+          <thead><tr><th class="ps-3">Fração</th><th>Condómino</th><th>Vencido desde</th><th class="money pe-3">Em dívida</th></tr></thead>
+          <tbody>
+          {% for s in devedores %}
+            <tr>
+              <td class="ps-3" data-label="Fração"><a href="{{ url_for('admin.fracao', fid=s.fracao.id) }}" class="fw-semibold">{{ s.fracao.label }}</a></td>
+              <td data-label="Condómino">{{ s.fracao.proprietario.nome if s.fracao.proprietario else '—' }}</td>
+              <td data-label="Vencido desde">
+                {{ s.vencido_desde|data }}
+                {% set dias = (hoje - s.vencido_desde).days if s.vencido_desde else 0 %}
+                {% if dias > 90 %}<span class="badge text-bg-danger ms-1">+90 dias</span>{% elif dias > 30 %}<span class="badge text-bg-warning ms-1">+30 dias</span>{% endif %}
+              </td>
+              <td class="money pe-3 fw-semibold text-danger" data-label="Em dívida">{{ s.divida|euros }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-body-secondary"><i class="bi bi-emoji-smile fs-3 d-block mb-1"></i>Todas as frações estão em dia.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card mb-3">
+      <div class="card-header">Evolução do saldo em caixa</div>
+      <div class="card-body"><div class="chart-box sm"><canvas data-chart="saldo" data-serie='{{ serie|tojson }}'
+        role="img" aria-label="Gráfico de linha: saldo em caixa no fim de cada mês"></canvas></div></div>
+    </div>
+    {% if previsoes %}
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between"><span>Garagem e grupos · {{ ano }}</span><a href="{{ url_for('admin.grupos_lista') }}" class="small">Detalhe</a></div>
+      <ul class="list-group list-group-flush">
+        {% for p in previsoes %}
+        <li class="list-group-item bg-transparent d-flex justify-content-between gap-2">
+          <span><span class="fw-semibold">{{ p.grupo.nome }}</span><br><small class="text-body-secondary">
+            {% if p.fecho %}Fechado · acerto emitido{% else %}Pago pela caixa: {{ p.total|euros }} · {{ p.meses }}/12 meses{% endif %}</small></span>
+          <span class="text-end"><span class="money fw-semibold">{{ p.projecao_total|euros }}</span><br><small class="text-body-secondary">{{ 'a recuperar' if not p.fecho else 'emitido' }}</small></span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header d-flex justify-content-between">
+        <span>Últimos pagamentos</span>
+        {% if ocorrencias_abertas %}<a href="{{ url_for('admin.ocorrencias') }}" class="badge text-bg-warning text-decoration-none align-self-center">{{ ocorrencias_abertas }} ocorrência(s) por resolver</a>{% endif %}
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for p in ultimos_pagamentos %}
+        <li class="list-group-item bg-transparent d-flex justify-content-between">
+          <span><span class="fw-semibold">{{ p.fracao.codigo }}</span> <small class="text-body-secondary">· {{ p.data|data }} · {{ METODOS_PAGAMENTO[p.metodo] }}</small></span>
+          <span class="money text-success">+{{ p.valor_cents|euros }}</span>
+        </li>
+        {% else %}<li class="list-group-item bg-transparent text-body-secondary">Sem pagamentos.</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='charts.js') }}"></script>
+{% endblock %}

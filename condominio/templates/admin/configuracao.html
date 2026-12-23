@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% macro eur(cents) %}{{ ('%.2f'|format(cents / 100))|replace('.', ',') }}{% endmacro %}
+{% block content %}
+<h1 class="page-title mb-4">Configuração do condomínio</h1>
+<form method="post" class="row g-4">{{ csrf() }}
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Identificação</div><div class="card-body">
+      <div class="mb-3"><label class="form-label">Nome *</label><input class="form-control" name="nome" required maxlength="160" value="{{ c.nome }}"></div>
+      <div class="mb-3"><label class="form-label">Morada</label><input class="form-control" name="morada" maxlength="255" value="{{ c.morada or '' }}"></div>
+      <div class="row g-3">
+        <div class="col-md-5"><label class="form-label">NIF</label><input class="form-control" name="nif" maxlength="20" value="{{ c.nif or '' }}"></div>
+        <div class="col-md-7"><label class="form-label">IBAN (para pagamentos)</label><input class="form-control" name="iban" maxlength="40" value="{{ c.iban or '' }}"></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-header">Finanças</div><div class="card-body">
+      <div class="row g-3">
+        <div class="col-md-6"><label class="form-label">Orçamento anual (€) *</label><input class="form-control" name="orcamento" inputmode="decimal" required value="{{ eur(c.orcamento_anual_cents) }}">
+          <div class="form-text">Mensal: {{ (c.orcamento_anual_cents / 12)|round|int|euros }}</div></div>
+        <div class="col-md-6"><label class="form-label">Fundo comum de reserva (%)</label><input class="form-control" type="number" min="0" max="100" name="fundo_reserva_pct" value="{{ c.fundo_reserva_pct }}">
+          <div class="form-text">Mínimo legal: 10% da quota.</div></div>
+        <div class="col-md-6"><label class="form-label">Dia de vencimento</label><input class="form-control" type="number" min="1" max="28" name="dia_vencimento" value="{{ c.dia_vencimento }}"></div>
+        <div class="col-md-6"><label class="form-label">Saldo inicial em caixa (€)</label><input class="form-control" name="saldo_inicial" value="{{ eur(c.saldo_inicial_cents) }}">
+          <div class="form-text">Saldo bancário no arranque da app.</div></div>
+      </div>
+    </div></div>
+  </div>
+  <div class="col-12"><button class="btn btn-primary">Guardar configuração</button></div>
+</form>
+{% endblock %}

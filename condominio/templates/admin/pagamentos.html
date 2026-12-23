@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<h1 class="page-title mb-4">Pagamentos</h1>
+<div class="row g-4">
+  <div class="col-lg-4 order-lg-2">
+    <div class="card">
+      <div class="card-header">Registar pagamento</div>
+      <div class="card-body">
+        <form method="post" action="{{ url_for('admin.pagamento_novo') }}">
+          {{ csrf() }}
+          <div class="mb-3"><label class="form-label">Fração *</label>
+            <select class="form-select" name="fracao_id" required>
+              <option value="">Escolher…</option>
+              {% for f in fracoes %}
+              <option value="{{ f.id }}" {{ 'selected' if pre == f.id }}>{{ f.label }}{% if saldos[f.id] > 0 %} — deve {{ saldos[f.id]|euros }}{% endif %}</option>
+              {% endfor %}
+            </select></div>
+          {% include "admin/_pagamento_campos.html" %}
+          <button class="btn btn-primary w-100 mt-3">Registar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8 order-lg-1">
+    <div class="card">
+      <div class="card-header">Recebimentos recentes</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-mobile">
+          <thead><tr><th class="ps-3">Data</th><th>Fração</th><th>Método</th><th>Referência</th><th class="money">Valor</th><th class="pe-3"></th></tr></thead>
+          <tbody>
+          {% for p in lista %}
+            <tr>
+              <td class="ps-3" data-label="Data">{{ p.data|data }}</td>
+              <td data-label="Fração"><a href="{{ url_for('admin.fracao', fid=p.fracao_id) }}">{{ p.fracao.label }}</a></td>
+              <td data-label="Método">{{ METODOS_PAGAMENTO.get(p.metodo, p.metodo) }}</td>
+              <td data-label="Referência">{{ p.referencia or '—' }}</td>
+              <td class="money text-success fw-semibold" data-label="Valor">{{ p.valor_cents|euros }}</td>
+              <td class="pe-3 text-end">
+                <form method="post" action="{{ url_for('admin.pagamento_apagar', pid=p.id) }}" data-confirm="Apagar este pagamento?">
+                  {{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0" title="Apagar"><i class="bi bi-trash"></i></button></form>
+              </td>
+            </tr>
+          {% else %}<tr><td colspan="6" class="text-center text-body-secondary p-4">Sem pagamentos registados.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

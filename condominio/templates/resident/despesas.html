@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import categorias_bars %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><h1 class="page-title">Despesas do condomínio</h1><p class="text-body-secondary mb-0">{{ lista|length }} despesas · {{ total|euros }}</p></div>
+  <form method="get"><select class="form-select" name="ano" data-autosubmit>{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></form>
+</div>
+<div class="row g-4">
+  <div class="col-xl-4 order-xl-2"><div class="card"><div class="card-header">Por categoria</div><div class="card-body">{{ categorias_bars(categorias) }}</div></div></div>
+  <div class="col-xl-8 order-xl-1">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0 table-mobile">
+          <thead><tr><th class="ps-3">Data</th><th>Descrição</th><th>Categoria</th><th class="money pe-3">Valor</th></tr></thead>
+          <tbody>
+          {% for d in lista %}
+            <tr>
+              <td class="ps-3" data-label="Data">{{ d.data|data }}</td>
+              <td data-label="Descrição">{{ d.descricao }}{% if d.fornecedor %}<br><small class="text-body-secondary">{{ d.fornecedor }}</small>{% endif %}</td>
+              <td data-label="Categoria">{{ d.categoria }}</td>
+              <td class="money pe-3" data-label="Valor">{{ d.valor_cents|euros }}</td>
+            </tr>
+          {% else %}<tr><td colspan="4" class="text-center text-body-secondary p-4">Sem despesas.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

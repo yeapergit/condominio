@@ -1,0 +1,32 @@
+[project]
+name = "condominio"
+version = "0.2.0"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::ResourceWarning"]
+
+[tool.coverage.run]
+source = ["condominio"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 90
+skip_covered = true
+show_missing = true
+
+[tool.ruff]
+line-length = 130
+target-version = "py312"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+# E/W estilo, F erros, B bugs prováveis, S segurança (bandit)
+select = ["E", "W", "F", "B", "S"]
+ignore = ["S311"]  # random só é usado para dados fictícios
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "B011"]
+"condominio/cli.py" = ["S105", "S106"]  # palavras-passe dos dados de exemplo

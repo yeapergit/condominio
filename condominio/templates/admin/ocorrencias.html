@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, estado_ocorrencia %}
+{% block content %}
+<h1 class="page-title mb-4">Ocorrências</h1>
+<div class="row g-3">
+{% for o in lista %}
+  <div class="col-lg-6">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between gap-2 mb-1"><h2 class="h6 fw-bold mb-0">{{ o.titulo }}</h2>{{ estado_ocorrencia(o.estado) }}</div>
+      <small class="text-body-secondary">{{ o.autor.nome }} · {{ o.criado_em|data }}</small>
+      <p class="mt-2" style="white-space: pre-line">{{ o.descricao }}</p>
+      <form method="post" action="{{ url_for('admin.ocorrencia_editar', oid=o.id) }}" class="border-top pt-3">{{ csrf() }}
+        <div class="row g-2">
+          <div class="col-sm-4"><select class="form-select form-select-sm" name="estado">
+            {% for k, v in ESTADOS_OCORRENCIA.items() %}<option value="{{ k }}" {{ 'selected' if k == o.estado }}>{{ v }}</option>{% endfor %}</select></div>
+          <div class="col-sm-8"><input class="form-control form-control-sm" name="resposta" placeholder="Resposta ao condómino" value="{{ o.resposta or '' }}" maxlength="5000"></div>
+        </div>
+        <button class="btn btn-sm btn-primary mt-2">Atualizar</button>
+      </form>
+    </div></div>
+  </div>
+{% else %}<p class="text-body-secondary">Sem ocorrências.</p>{% endfor %}
+</div>
+{% endblock %}

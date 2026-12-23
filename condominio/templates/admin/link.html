@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('admin.condominos') }}">Condóminos</a></li><li class="breadcrumb-item active">Link pessoal</li>
+</ol></nav>
+<h1 class="page-title mb-4">Link pessoal de {{ u.nome }}</h1>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <div class="alert alert-warning small"><i class="bi bi-shield-exclamation me-1"></i>
+        Este link é mostrado <strong>só agora</strong>. Quem o tiver entra como {{ u.nome.split()[0] }}, por isso envie-o só a esta pessoa.
+        Se se perder, gere um novo: o antigo deixa logo de funcionar.</div>
+      <label class="form-label" for="link">Link</label>
+      <div class="input-group mb-3">
+        <input class="form-control font-monospace small" id="link" value="{{ url }}" readonly>
+        <button class="btn btn-outline-primary js-copiar" type="button" data-alvo="link"><i class="bi bi-clipboard me-1"></i>Copiar</button>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-success" href="https://wa.me/?text={{ ('Olá ' ~ u.nome.split()[0] ~ ', o teu acesso à app do condomínio ' ~ condominio.nome ~ ': ' ~ url)|urlencode }}"
+           target="_blank" rel="noopener noreferrer"><i class="bi bi-whatsapp me-1"></i>Enviar por WhatsApp</a>
+        <a class="btn btn-outline-secondary" href="{{ url_for('admin.condominos') }}">Concluído</a>
+      </div>
+      <p class="small text-body-secondary mt-3 mb-0">Ao abrir o link, o condómino fica com a sessão iniciada nesse dispositivo. Só vê os dados das suas frações.</p>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card"><div class="card-body text-center">
+      <div class="mx-auto" style="max-width: 260px">{{ qr }}</div>
+      <p class="small text-body-secondary mt-2 mb-0">Ou leia este QR code com a câmara do telemóvel.</p>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

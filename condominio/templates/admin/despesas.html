@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, categorias_bars %}
+{% macro campos(d=None) %}
+<div class="row g-3">
+  <div class="col-6"><label class="form-label">Data *</label><input class="form-control" type="date" name="data" required value="{{ (d.data if d else hoje).isoformat() }}"></div>
+  <div class="col-6"><label class="form-label">Valor (€) *</label><input class="form-control" name="valor" inputmode="decimal" required
+       value="{{ ('%.2f'|format(d.valor_cents / 100))|replace('.', ',') if d else '' }}"></div>
+  <div class="col-6"><label class="form-label">Categoria *</label>
+    <select class="form-select" name="categoria">{% for c in CATEGORIAS_DESPESA %}<option {{ 'selected' if d and d.categoria == c }}>{{ c }}</option>{% endfor %}</select></div>
+  <div class="col-6"><label class="form-label">Fornecedor</label><input class="form-control" name="fornecedor" maxlength="120" value="{{ d.fornecedor or '' if d else '' }}"></div>
+  <div class="col-12"><label class="form-label">Descrição *</label><input class="form-control" name="descricao" maxlength="255" required value="{{ d.descricao if d else '' }}"></div>
+  <div class="col-6 d-flex align-items-end"><div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="pago" value="1" id="pago{{ d.id if d else '' }}" {{ 'checked' if not d or d.pago }}>
+    <label class="form-check-label" for="pago{{ d.id if d else '' }}">Já foi paga</label></div></div>
+  <div class="col-6"><label class="form-label">Data de pagamento</label>
+    <input class="form-control" type="date" name="data_pagamento" value="{{ d.data_pagamento.isoformat() if d and d.data_pagamento else '' }}">
+    <div class="form-text">Vazio = data da despesa</div></div>
+  {% if grupos %}
+  <div class="col-12"><hr class="my-1"></div>
+  <div class="col-12"><label class="form-label">Repartição</label>
+    <select class="form-select js-grupo" name="grupo_id">
+      <option value="">Prédio (coberta pelas quotas normais)</option>
+      {% for g in grupos %}<option value="{{ g.id }}" {{ 'selected' if d and d.grupo_id == g.id }}>{{ g.nome }} (acerto anual: {{ g.fracoes|map(attribute='codigo')|join(', ') }})</option>{% endfor %}
+    </select></div>
+  <div class="col-12 js-grupo-campos" {{ 'hidden' if not (d and d.grupo_id) }}>
+    <div class="row g-2">
+      <div class="col-6"><label class="form-label small mb-1">kWh totais da fatura</label>
+        <input class="form-control form-control-sm" name="kwh_total" inputmode="decimal" value="{{ '%g'|format(d.kwh_total|float) if d and d.kwh_total else '' }}">
+        <div class="form-text">Só necessário se indicar contadores em kWh.</div></div>
+      {% for g in grupos %}{% for c in g.contadores %}
+      {% set cons = d.consumo_de(c.id) if d else none %}
+      <div class="col-12 js-contador" data-grupo="{{ g.id }}">
+        <div class="small fw-semibold mt-1"><i class="bi bi-ev-station me-1 text-primary"></i>{{ c.nome }} · fração {{ c.fracao.codigo }}</div>
+        <div class="row g-2">
+          <div class="col-6"><input class="form-control form-control-sm" name="consumo_kwh_{{ c.id }}" inputmode="decimal" placeholder="kWh do contador"
+               aria-label="kWh de {{ c.nome }}" value="{{ '%g'|format(cons.kwh|float) if cons and cons.kwh is not none else '' }}"></div>
+          <div class="col-6"><input class="form-control form-control-sm" name="consumo_eur_{{ c.id }}" inputmode="decimal" placeholder="ou valor (€)"
+               aria-label="Valor de {{ c.nome }}" value="{{ ('%.2f'|format(cons.valor_cents / 100))|replace('.', ',') if cons and cons.valor_cents is not none else '' }}"></div>
+        </div>
+      </div>
+      {% endfor %}{% endfor %}
+      <div class="col-12 form-text">O consumo de cada contador vai só para a fração dona e é descontado ao total; o resto é dividido por permilagem. Se a fatura separar o valor do contador, use o campo em euros.</div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><h1 class="page-title">Despesas</h1><p class="text-body-secondary mb-0">{{ lista|length }} despesas · {{ total|euros }}</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.export_despesas', ano=ano) }}"><i class="bi bi-download me-1"></i>CSV</a>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nova"><i class="bi bi-plus-lg me-1"></i>Nova despesa</button>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header">
+        <form method="get" class="d-flex flex-wrap gap-2">
+          <select class="form-select form-select-sm w-auto" name="ano" data-autosubmit>{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select>
+          <select class="form-select form-select-sm w-auto" name="categoria" data-autosubmit>
+            <option value="">Todas as categorias</option>{% for c in CATEGORIAS_DESPESA %}<option {{ 'selected' if c == cat }}>{{ c }}</option>{% endfor %}</select>
+        </form>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 table-mobile">
+          <thead><tr><th class="ps-3">Data</th><th>Descrição</th><th>Categoria</th><th>Estado</th><th class="money">Valor</th><th class="pe-3"></th></tr></thead>
+          <tbody>
+          {% for d in lista %}
+            <tr>
+              <td class="ps-3" data-label="Data">{{ d.data|data }}</td>
+              <td data-label="Descrição">{{ d.descricao }}{% if d.grupo %} <span class="badge text-bg-light border"><i class="bi bi-diagram-3 me-1"></i>{{ d.grupo.nome }}</span>{% endif %}{% if d.fornecedor %}<br><small class="text-body-secondary">{{ d.fornecedor }}</small>{% endif %}</td>
+              <td data-label="Categoria">{{ d.categoria }}</td>
+              <td data-label="Estado">{% if d.pago %}<span class="badge text-bg-success"><i class="bi bi-check me-1"></i>Paga</span>{% else %}<span class="badge text-bg-warning"><i class="bi bi-clock me-1"></i>Por pagar</span>{% endif %}</td>
+              <td class="money fw-semibold" data-label="Valor">{{ d.valor_cents|euros }}</td>
+              <td class="pe-3 text-end text-nowrap">
+                <button class="btn btn-sm btn-link p-0 me-2" data-bs-toggle="modal" data-bs-target="#ed{{ d.id }}" title="Editar"><i class="bi bi-pencil"></i></button>
+                <form class="d-inline" method="post" action="{{ url_for('admin.despesa_apagar', did=d.id) }}" data-confirm="Apagar esta despesa?">
+                  {{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0" title="Apagar"><i class="bi bi-trash"></i></button></form>
+                <div class="modal fade text-start" id="ed{{ d.id }}" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+                  <form method="post" action="{{ url_for('admin.despesa_editar', did=d.id) }}">{{ csrf() }}
+                    <div class="modal-header"><h5 class="modal-title">Editar despesa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-body">{{ campos(d) }}</div>
+                    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Guardar</button></div>
+                  </form>
+                </div></div></div>
+              </td>
+            </tr>
+          {% else %}<tr><td colspan="6" class="text-center text-body-secondary p-4">Sem despesas.</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card"><div class="card-header">Por categoria · {{ ano }}</div><div class="card-body">{{ categorias_bars(categorias) }}</div></div>
+  </div>
+</div>
+
+<div class="modal fade" id="nova" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.despesa_nova') }}">{{ csrf() }}
+    <div class="modal-header"><h5 class="modal-title">Nova despesa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{{ campos() }}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Registar</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

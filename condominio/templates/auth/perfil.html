@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<h1 class="page-title mb-4">O meu perfil</h1>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Dados</div>
+      <div class="card-body">
+        <form method="post">
+          {{ csrf() }}<input type="hidden" name="acao" value="dados">
+          <div class="mb-3"><label class="form-label">Nome</label><input class="form-control" value="{{ current_user.nome }}" disabled></div>
+          <div class="mb-3"><label class="form-label">Email</label><input class="form-control" value="{{ current_user.email }}" disabled></div>
+          <div class="mb-3"><label class="form-label" for="telefone">Telefone</label>
+            <input class="form-control" id="telefone" name="telefone" value="{{ current_user.telefone or '' }}" maxlength="30"></div>
+          {% if current_user.fracoes %}
+          <p class="small text-body-secondary mb-3">Frações: {% for f in current_user.fracoes %}{{ f.label }}{{ ', ' if not loop.last }}{% endfor %}</p>
+          {% endif %}
+          <button class="btn btn-primary">Guardar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">{{ 'Acesso' if current_user.usa_link else 'Alterar palavra-passe' }}</div>
+      <div class="card-body">
+        {% if current_user.usa_link %}
+        <p class="mb-0"><i class="bi bi-link-45deg me-1"></i>Entra com um <strong>link pessoal</strong>, sem palavra-passe.
+          Se mudar de telemóvel ou perder o link, peça um novo à administração.</p>
+        {% else %}
+        <form method="post">
+          {{ csrf() }}<input type="hidden" name="acao" value="password">
+          <div class="mb-3"><label class="form-label" for="atual">Palavra-passe atual</label>
+            <input class="form-control" type="password" id="atual" name="atual" autocomplete="current-password" required></div>
+          <div class="mb-3"><label class="form-label" for="nova">Nova palavra-passe</label>
+            <input class="form-control" type="password" id="nova" name="nova" minlength="8" autocomplete="new-password" required></div>
+          <div class="mb-3"><label class="form-label" for="confirmar">Confirmar</label>
+            <input class="form-control" type="password" id="confirmar" name="confirmar" minlength="8" autocomplete="new-password" required></div>
+          <button class="btn btn-primary">Alterar</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

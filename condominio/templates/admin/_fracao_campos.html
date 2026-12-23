@@ -1,0 +1,18 @@
+<div class="row g-3">
+  <div class="col-4"><label class="form-label">Código *</label>
+    <input class="form-control" name="codigo" maxlength="20" required value="{{ f.codigo if f else '' }}" placeholder="A"></div>
+  <div class="col-8"><label class="form-label">Designação *</label>
+    <input class="form-control" name="designacao" maxlength="80" required value="{{ f.designacao if f else '' }}" placeholder="1.º Esq."></div>
+  <div class="col-6"><label class="form-label">Tipo</label>
+    <select class="form-select" name="tipo">
+      {% for t in ['Habitação', 'Comércio', 'Garagem', 'Arrecadação', 'Escritório'] %}
+      <option {{ 'selected' if f and f.tipo == t }}>{{ t }}</option>{% endfor %}
+    </select></div>
+  <div class="col-6"><label class="form-label">Permilagem (‰) *</label>
+    <input class="form-control" type="number" name="permilagem" min="1" max="1000" required value="{{ f.permilagem if f else '' }}"></div>
+  <div class="col-12"><label class="form-label">Condómino</label>
+    <select class="form-select" name="proprietario_id">
+      <option value="">— sem condómino associado —</option>
+      {% for u in users %}<option value="{{ u.id }}" {{ 'selected' if f and f.proprietario_id == u.id }}>{{ u.nome }} ({{ u.email }})</option>{% endfor %}
+    </select></div>
+</div>

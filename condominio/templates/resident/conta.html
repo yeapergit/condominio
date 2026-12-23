@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import estado_divida %}
+{% block content %}
+<h1 class="page-title mb-3">Conta corrente</h1>
+<div class="d-flex flex-wrap gap-2 mb-4">
+  {% for s in saldos %}
+  <div class="card"><div class="card-body py-2 px-3">
+    <span class="fw-semibold">{{ s.fracao.label }}</span> · {{ s.divida|euros }} {{ estado_divida(s.divida) }}
+  </div></div>
+  {% endfor %}
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 table-mobile">
+      <thead><tr><th class="ps-3">Data</th><th>Fração</th><th>Descrição</th><th class="money">Débito</th><th class="money">Crédito</th><th class="money pe-3">Saldo</th></tr></thead>
+      <tbody>
+      {% for m in movimentos %}
+        <tr class="{{ 'text-body-secondary' if m.futuro }}">
+          <td class="ps-3" data-label="Data">{{ m.data|data }}{% if m.futuro %} <span class="badge text-bg-light border">a vencer</span>{% endif %}</td>
+          <td data-label="Fração">{{ m.fracao }}</td>
+          <td data-label="Descrição">{{ m.descricao }}</td>
+          <td class="money" data-label="Débito">{{ m.debito|euros if m.debito else '' }}</td>
+          <td class="money text-success" data-label="Crédito">{{ m.credito|euros if m.credito else '' }}</td>
+          <td class="money pe-3" data-label="Saldo">{{ m.saldo|euros if m.saldo is not none else '—' }}</td>
+        </tr>
+      {% else %}<tr><td colspan="6" class="text-center text-body-secondary p-4">Sem movimentos.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="small text-body-secondary mt-2">Saldo positivo = valor em dívida. Saldo negativo = crédito a seu favor.</p>
+{% endblock %}

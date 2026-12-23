@@ -1,0 +1,111 @@
+:root, [data-bs-theme="light"] {
+  --bs-primary: #1b64be;
+  --bs-primary-rgb: 27, 100, 190;
+  --bs-link-color: #1b64be;
+  --bs-link-color-rgb: 27, 100, 190;
+  --bs-body-bg: #f4f6fa;
+  --app-card: #ffffff;
+  --app-sidebar: #ffffff;
+  --app-border: #e4e8ef;
+  /* séries dos gráficos */
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --grid: #e9ecf1;
+  --axis: #666666;
+}
+[data-bs-theme="dark"] {
+  --bs-primary: #338ced;
+  --bs-primary-rgb: 51, 140, 237;
+  --bs-link-color: #6aabf1;
+  --bs-link-color-rgb: 106, 171, 241;
+  --bs-body-bg: #121417;
+  --app-card: #1b1e22;
+  --app-sidebar: #17191d;
+  --app-border: #2b2f35;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --grid: #2b2f35;
+  --axis: #9c9c9c;
+}
+
+body { font-feature-settings: "tnum" 1; }
+
+.btn-primary {
+  --bs-btn-bg: var(--bs-primary); --bs-btn-border-color: var(--bs-primary);
+  --bs-btn-hover-bg: #1757ac; --bs-btn-hover-border-color: #1757ac;
+  --bs-btn-active-bg: #0f4a96; --bs-btn-active-border-color: #0f4a96;
+}
+.nav-pills { --bs-nav-pills-link-active-bg: var(--bs-primary); }
+
+/* layout */
+.app-shell { display: flex; min-height: 100vh; }
+.app-main { flex: 1 1 auto; min-width: 0; }
+.app-topbar { background: var(--app-sidebar); border-bottom: 1px solid var(--app-border); }
+@media (min-width: 992px) {
+  .app-sidebar {
+    width: 260px; flex: 0 0 260px; position: sticky; top: 0; height: 100vh;
+    background: var(--app-sidebar); border-right: 1px solid var(--app-border);
+  }
+  .app-sidebar .offcanvas-body { overflow-y: auto; }
+}
+@media (max-width: 991.98px) {
+  .app-sidebar { --bs-offcanvas-bg: var(--app-sidebar); }
+}
+.app-sidebar .nav-link { color: var(--bs-body-color); border-radius: .5rem; padding: .55rem .75rem; }
+.app-sidebar .nav-link:hover:not(.active) { background: rgba(var(--bs-primary-rgb), .08); }
+.app-logo {
+  width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--bs-primary); color: #fff; font-size: 1.2rem;
+}
+.app-avatar {
+  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(var(--bs-primary-rgb), .15); color: var(--bs-primary); font-weight: 600; flex: 0 0 34px;
+}
+
+/* cards */
+.card { background: var(--app-card); border: 1px solid var(--app-border); border-radius: .85rem; }
+.card-header { background: transparent; border-bottom: 1px solid var(--app-border); font-weight: 600; }
+.kpi .kpi-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); }
+.kpi .kpi-value { font-size: 1.6rem; font-weight: 700; line-height: 1.2; }
+.kpi .kpi-icon {
+  width: 42px; height: 42px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 1.25rem; background: rgba(var(--bs-primary-rgb), .1); color: var(--bs-primary);
+}
+.kpi-icon.is-danger { background: rgba(var(--bs-danger-rgb), .12); color: var(--bs-danger); }
+.kpi-icon.is-success { background: rgba(var(--bs-success-rgb), .12); color: var(--bs-success); }
+.kpi-icon.is-warning { background: rgba(var(--bs-warning-rgb), .15); color: #b07800; }
+
+.page-title { font-weight: 700; font-size: 1.5rem; margin: 0; }
+.table > :not(caption) > * > * { background-color: transparent; }
+.table thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--bs-secondary-color); font-weight: 600; }
+.money { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+
+.chart-box { position: relative; height: 280px; }
+.chart-box.sm { height: 220px; }
+
+/* barras de categorias (HTML puro) */
+.catbar { height: 10px; border-radius: 4px; background: var(--series-1); }
+.catbar-track { background: var(--grid); border-radius: 4px; }
+
+/* login */
+.auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem;
+  background: radial-gradient(1200px 600px at 10% -10%, rgba(var(--bs-primary-rgb), .18), transparent), var(--bs-body-bg); }
+.auth-card { width: 100%; max-width: 400px; }
+
+/* lista estilo cartão em telemóvel */
+@media (max-width: 767.98px) {
+  .table-mobile thead { display: none; }
+  .table-mobile tr { display: block; border-bottom: 1px solid var(--app-border); padding: .5rem 0; }
+  .table-mobile td { display: flex; justify-content: space-between; gap: 1rem; border: 0; padding: .2rem .5rem; text-align: right; }
+  .table-mobile td::before { content: attr(data-label); font-weight: 600; color: var(--bs-secondary-color); text-align: left; }
+  .table-mobile td.money { justify-content: space-between; }
+  .table-mobile td:empty { display: none; }
+}
+
+.min-w-0 { min-width: 0; }
+.list-group-item .money { flex-shrink: 0; }
+.kpi .kpi-value { font-size: clamp(1.1rem, 4.6vw, 1.6rem); overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+  .kpi .kpi-icon { display: none; }
+  .kpi .card-body { padding: .85rem; }
+}

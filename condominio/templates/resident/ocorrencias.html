@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, estado_ocorrencia %}
+{% block content %}
+<h1 class="page-title mb-4">Ocorrências</h1>
+<div class="row g-4">
+  <div class="col-lg-5 order-lg-2">
+    <div class="card"><div class="card-header">Reportar problema</div><div class="card-body">
+      <form method="post">{{ csrf() }}
+        <div class="mb-3"><label class="form-label">Assunto *</label><input class="form-control" name="titulo" required maxlength="160" placeholder="Ex.: Lâmpada fundida na entrada"></div>
+        <div class="mb-3"><label class="form-label">Descrição *</label><textarea class="form-control" name="descricao" rows="4" required maxlength="5000"></textarea></div>
+        <button class="btn btn-primary w-100">Enviar à administração</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-7 order-lg-1">
+    {% for o in lista %}
+    <div class="card mb-3"><div class="card-body">
+      <div class="d-flex justify-content-between gap-2"><h2 class="h6 fw-bold mb-1">{{ o.titulo }}</h2>{{ estado_ocorrencia(o.estado) }}</div>
+      <small class="text-body-secondary">{{ o.criado_em|data }}</small>
+      <p class="mt-2 mb-0" style="white-space: pre-line">{{ o.descricao }}</p>
+      {% if o.resposta %}<div class="alert alert-secondary py-2 mt-2 mb-0 small"><i class="bi bi-reply me-1"></i><strong>Administração:</strong> {{ o.resposta }}</div>{% endif %}
+    </div></div>
+    {% else %}<p class="text-body-secondary">Ainda não reportou nenhuma ocorrência.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

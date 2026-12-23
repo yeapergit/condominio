@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% macro campos(u=None) %}
+<div class="row g-3">
+  <div class="col-12"><label class="form-label">Nome *</label><input class="form-control" name="nome" required maxlength="120" value="{{ u.nome if u else '' }}"></div>
+  <div class="col-md-7"><label class="form-label">Email *</label><input class="form-control" type="email" name="email" required maxlength="180" value="{{ u.email if u else '' }}"></div>
+  <div class="col-md-5"><label class="form-label">Telefone</label><input class="form-control" name="telefone" maxlength="30" value="{{ u.telefone or '' if u else '' }}"></div>
+  <div class="col-md-6"><label class="form-label">Perfil</label>
+    <select class="form-select" name="role" {{ 'disabled' if u and u.id == current_user.id }}>
+      <option value="condomino">Condómino</option>
+      <option value="admin" {{ 'selected' if u and u.is_admin }}>Administrador</option>
+    </select></div>
+  {% set eu = u and u.id == current_user.id %}
+  <div class="col-12 js-acesso">
+    <label class="form-label">Tipo de acesso</label>
+    {% for k, v in TIPOS_ACESSO.items() %}
+    <div class="form-check">
+      <input class="form-check-input" type="radio" name="acesso" value="{{ k }}" id="ac{{ u.id if u else 'n' }}-{{ k }}"
+             {{ 'checked' if (u and u.acesso == k) or (not u and k == 'password') }} {{ 'disabled' if eu and k == 'link' }}>
+      <label class="form-check-label" for="ac{{ u.id if u else 'n' }}-{{ k }}">{{ v }}</label>
+    </div>
+    {% endfor %}
+    <div class="form-text">Link pessoal: a app gera um link único (e QR code) para enviar ao condómino; ao abri-lo fica com a sessão iniciada, sem palavra-passe. Não disponível para administradores.</div>
+  </div>
+  <div class="col-md-6 js-campo-password"><label class="form-label">{{ 'Nova palavra-passe' if u else 'Palavra-passe' }}</label>
+    <input class="form-control" type="password" name="password" minlength="8" autocomplete="new-password"
+           placeholder="{{ 'Deixar vazio para manter' if u and not u.usa_link else ('Obrigatória ao trocar de link' if u else 'Vazio = gerar automaticamente') }}"></div>
+  {% if u and u.id != current_user.id %}
+  <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" name="ativo" value="1" id="at{{ u.id }}" {{ 'checked' if u.ativo }}>
+    <label class="form-check-label" for="at{{ u.id }}">Conta ativa</label></div></div>
+  {% endif %}
+</div>
+{% endmacro %}
+{% block content %}
+{% if nova_password %}
+<div class="alert alert-success" role="alert">
+  <i class="bi bi-person-check me-1"></i>Utilizador <strong>{{ novo_utilizador.nome }}</strong> criado.
+  Palavra-passe temporária: <code class="fs-6 user-select-all">{{ nova_password }}</code>
+  <div class="small mt-1">É mostrada só agora. Entregue-a ao condómino e peça-lhe que a altere em "O meu perfil".</div>
+</div>
+{% endif %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div><h1 class="page-title">Condóminos e utilizadores</h1><p class="text-body-secondary mb-0">Associe cada condómino à sua fração na página Frações.</p></div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novo"><i class="bi bi-person-plus me-1"></i>Novo utilizador</button>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-mobile">
+      <thead><tr><th class="ps-3">Nome</th><th>Email</th><th>Telefone</th><th>Frações</th><th>Acesso</th><th>Perfil</th><th class="pe-3"></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+        <tr class="{{ 'opacity-50' if not u.ativo }}">
+          <td class="ps-3 fw-semibold" data-label="Nome">{{ u.nome }}</td>
+          <td data-label="Email">{{ u.email }}</td>
+          <td data-label="Telefone">{{ u.telefone or '—' }}</td>
+          <td data-label="Frações">{% for f in u.fracoes %}<a href="{{ url_for('admin.fracao', fid=f.id) }}" class="badge text-bg-light border text-decoration-none me-1">{{ f.codigo }}</a>{% else %}—{% endfor %}</td>
+          <td data-label="Acesso">
+            {% if u.usa_link %}
+              {% if u.tem_link_ativo %}<span class="badge text-bg-info"><i class="bi bi-link-45deg me-1"></i>Link ativo</span>
+              {% else %}<span class="badge text-bg-warning"><i class="bi bi-link-45deg me-1"></i>Link revogado</span>{% endif %}
+              <div class="d-flex gap-2 mt-1">
+                <form method="post" action="{{ url_for('admin.condomino_novo_link', uid=u.id) }}"
+                      data-confirm="Gerar um novo link? O atual deixa de funcionar.">{{ csrf() }}<button class="btn btn-link btn-sm p-0">Novo link</button></form>
+                {% if u.tem_link_ativo %}
+                <form method="post" action="{{ url_for('admin.condomino_revogar_link', uid=u.id) }}"
+                      data-confirm="Revogar o link de {{ u.nome }}?">{{ csrf() }}<button class="btn btn-link btn-sm p-0 text-danger">Revogar</button></form>
+                {% endif %}
+              </div>
+            {% else %}<span class="badge text-bg-light border"><i class="bi bi-key me-1"></i>Palavra-passe</span>{% endif %}
+          </td>
+          <td data-label="Perfil">{% if u.is_admin %}<span class="badge text-bg-primary">Admin</span>{% else %}<span class="badge text-bg-secondary">Condómino</span>{% endif %}
+            {% if not u.ativo %}<span class="badge text-bg-dark">Inativo</span>{% endif %}</td>
+          <td class="pe-3 text-end">
+            <button class="btn btn-sm btn-link p-0" data-bs-toggle="modal" data-bs-target="#u{{ u.id }}" title="Editar"><i class="bi bi-pencil"></i></button>
+            <div class="modal fade text-start" id="u{{ u.id }}" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+              <form method="post" action="{{ url_for('admin.condomino_editar', uid=u.id) }}">{{ csrf() }}
+                <div class="modal-header"><h5 class="modal-title">Editar utilizador</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">{{ campos(u) }}</div>
+                <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Guardar</button></div>
+              </form>
+            </div></div></div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="modal fade" id="novo" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.condomino_novo') }}">{{ csrf() }}
+    <div class="modal-header"><h5 class="modal-title">Novo utilizador</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{{ campos() }}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Criar</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

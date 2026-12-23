@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="page-title mb-4">Avisos</h1>
+<div class="row"><div class="col-lg-8">
+{% for a in lista %}
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h6 fw-bold mb-1">{% if a.fixado %}<i class="bi bi-pin-angle-fill text-primary me-1"></i>{% endif %}{{ a.titulo }}</h2>
+    <small class="text-body-secondary">{{ a.criado_em|data }}</small>
+    <p class="mb-0 mt-2" style="white-space: pre-line">{{ a.corpo }}</p>
+  </div></div>
+{% else %}<p class="text-body-secondary">Sem avisos.</p>{% endfor %}
+</div></div>
+{% endblock %}

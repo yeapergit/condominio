@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, estado_divida %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Frações</h1>
+    <p class="text-body-secondary mb-0">{{ saldos|length }} frações · permilagem total {{ soma_perm }}‰
+      {% if soma_perm != 1000 and saldos %}<span class="badge text-bg-warning ms-1">deveria somar 1000‰</span>{% endif %}</p>
+  </div>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#novaFracao"><i class="bi bi-plus-lg me-1"></i>Nova fração</button>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-mobile">
+      <thead><tr><th class="ps-3">Fração</th><th>Tipo</th><th>Permilagem</th><th>Condómino</th><th>Estado</th><th class="money pe-3">Saldo</th></tr></thead>
+      <tbody>
+      {% for s in saldos %}
+        <tr>
+          <td class="ps-3" data-label="Fração"><a class="fw-semibold" href="{{ url_for('admin.fracao', fid=s.fracao.id) }}">{{ s.fracao.label }}</a></td>
+          <td data-label="Tipo">{{ s.fracao.tipo }}</td>
+          <td data-label="Permilagem">{{ s.fracao.permilagem }}‰</td>
+          <td data-label="Condómino">{{ s.fracao.proprietario.nome if s.fracao.proprietario else '—' }}</td>
+          <td data-label="Estado">{{ estado_divida(s.divida) }}</td>
+          <td class="money pe-3 {{ 'text-danger fw-semibold' if s.divida > 0 }}" data-label="Saldo">{{ s.divida|euros }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-body-secondary p-4">Ainda não há frações. Crie a primeira.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="novaFracao" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form method="post" action="{{ url_for('admin.fracao_nova') }}">
+      {{ csrf() }}
+      <div class="modal-header"><h5 class="modal-title">Nova fração</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">{% include "admin/_fracao_campos.html" %}</div>
+      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Criar</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Erro {{ codigo }}{% endblock %}
+{% macro corpo() %}
+<div class="text-center py-5">
+  <div class="display-4 fw-bold text-body-secondary">{{ codigo }}</div>
+  <p class="lead">{{ mensagem }}</p>
+  <a class="btn btn-primary" href="{{ url_for('index') }}">Voltar ao início</a>
+</div>
+{% endmacro %}
+{% block content %}{{ corpo() }}{% endblock %}
+{% block public %}<div class="auth-wrap"><div class="auth-card">{{ corpo() }}</div></div>{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Entrar com link pessoal{% endblock %}
+{% macro corpo() %}
+<div class="text-center mb-4">
+  <span class="app-logo mb-2" style="width:56px;height:56px;font-size:1.6rem"><i class="bi bi-link-45deg"></i></span>
+  <h1 class="h4 fw-bold mb-1">Entrar com link pessoal</h1>
+</div>
+<div class="card shadow-sm"><div class="card-body p-4">
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}<div class="alert alert-{{ cat }} py-2">{{ msg }}</div>{% endfor %}
+  {% endwith %}
+  <p class="text-body-secondary js-a-entrar" hidden><span class="spinner-border spinner-border-sm me-2"></span>A entrar…</p>
+  <form method="post" action="{{ url_for('auth.entrar') }}" id="formLink">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="token">Código do link</label>
+    <input class="form-control mb-3" id="token" name="token" autocomplete="off" required
+           placeholder="Cole aqui o link ou o código que recebeu">
+    <button class="btn btn-primary w-100">Entrar</button>
+  </form>
+  <p class="small text-body-secondary mt-3 mb-0 text-center"><a href="{{ url_for('auth.login') }}">Entrar com email e palavra-passe</a></p>
+</div></div>
+{% endmacro %}
+{% block public %}<div class="auth-wrap"><div class="auth-card">{{ corpo() }}</div></div>{% endblock %}
+{% block content %}<div class="auth-card mx-auto">{{ corpo() }}</div>{% endblock %}
+{% block scripts %}
+<script nonce="{{ csp_nonce }}">
+  (function () {
+    var form = document.getElementById('formLink');
+    var campo = document.getElementById('token');
+    // Aceita o link completo colado no campo.
+    form.addEventListener('submit', function () {
+      var v = campo.value.trim(), i = v.indexOf('#');
+      if (i >= 0) campo.value = v.slice(i + 1);
+    });
+    var token = location.hash.slice(1);
+    if (token && !document.querySelector('.alert-danger')) {
+      history.replaceState(null, '', location.pathname);  // tira o token da barra de endereço
+      campo.value = token;
+      form.hidden = true;
+      document.querySelector('.js-a-entrar').hidden = false;
+      form.submit();
+    }
+  })();
+</script>
+{% endblock %}

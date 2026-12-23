@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<h1 class="page-title mb-4">Avisos</h1>
+<div class="row g-4">
+  <div class="col-lg-5 order-lg-2">
+    <div class="card"><div class="card-header">Novo aviso</div><div class="card-body">
+      <form method="post">{{ csrf() }}
+        <div class="mb-3"><label class="form-label">Título *</label><input class="form-control" name="titulo" required maxlength="160"></div>
+        <div class="mb-3"><label class="form-label">Mensagem *</label><textarea class="form-control" name="corpo" rows="5" required maxlength="5000"></textarea></div>
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="fixado" value="1" id="fixado"><label class="form-check-label" for="fixado">Fixar no topo</label></div>
+        <button class="btn btn-primary w-100">Publicar</button>
+      </form>
+    </div></div>
+  </div>
+  <div class="col-lg-7 order-lg-1">
+    {% for a in lista %}
+    <div class="card mb-3"><div class="card-body">
+      <div class="d-flex justify-content-between gap-2">
+        <h2 class="h6 fw-bold mb-1">{% if a.fixado %}<i class="bi bi-pin-angle-fill text-primary me-1"></i>{% endif %}{{ a.titulo }}</h2>
+        <form method="post" action="{{ url_for('admin.aviso_apagar', aid=a.id) }}" data-confirm="Apagar este aviso?">{{ csrf() }}
+          <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-trash"></i></button></form>
+      </div>
+      <small class="text-body-secondary">{{ a.criado_em|data }}</small>
+      <p class="mb-0 mt-2" style="white-space: pre-line">{{ a.corpo }}</p>
+    </div></div>
+    {% else %}<p class="text-body-secondary">Sem avisos publicados.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

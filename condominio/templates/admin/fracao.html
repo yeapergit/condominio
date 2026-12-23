@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, kpi, estado_divida, previsao_fracao %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2">
+  <li class="breadcrumb-item"><a href="{{ url_for('admin.fracoes') }}">Frações</a></li><li class="breadcrumb-item active">{{ f.codigo }}</li>
+</ol></nav>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Fração {{ f.label }} {{ estado_divida(saldo.divida) }}</h1>
+    <p class="text-body-secondary mb-0">{{ f.tipo }} · {{ f.permilagem }}‰ · {{ f.proprietario.nome if f.proprietario else 'Sem condómino' }}</p>
+  </div>
+  <div class="d-flex gap-2">
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#pag"><i class="bi bi-cash-coin me-1"></i>Registar pagamento</button>
+    <button class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editar"><i class="bi bi-pencil"></i></button>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">{{ kpi('Saldo', saldo.divida|euros, 'scale', 'danger' if saldo.divida > 0 else 'success',
+      'Vencido desde ' ~ (saldo.vencido_desde|data) if saldo.vencido_desde else None) }}</div>
+  <div class="col-6 col-md-4">{{ kpi('Total emitido (vencido)', saldo.emitido|euros, 'receipt') }}</div>
+  <div class="col-6 col-md-4">{{ kpi('Total pago', saldo.pago|euros, 'cash-coin', 'success') }}</div>
+</div>
+
+{{ previsao_fracao(previsoes, hoje.year) }}
+
+<div class="card">
+  <div class="card-header">Conta corrente</div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0 table-mobile">
+      <thead><tr><th class="ps-3">Data</th><th>Descrição</th><th class="money">Débito</th><th class="money">Crédito</th><th class="money pe-3">Saldo</th></tr></thead>
+      <tbody>
+      {% for m in movimentos %}
+        <tr class="{{ 'text-body-secondary' if m.futuro }}">
+          <td class="ps-3" data-label="Data">{{ m.data|data }}{% if m.futuro %} <span class="badge text-bg-light border">a vencer</span>{% endif %}</td>
+          <td data-label="Descrição">{{ m.descricao }}</td>
+          <td class="money" data-label="Débito">{{ m.debito|euros if m.debito else '' }}</td>
+          <td class="money text-success" data-label="Crédito">{{ m.credito|euros if m.credito else '' }}</td>
+          <td class="money pe-3" data-label="Saldo">{{ m.saldo|euros if m.saldo is not none else '—' }}</td>
+        </tr>
+      {% else %}<tr><td colspan="5" class="text-center text-body-secondary p-4">Sem movimentos.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="pag" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.pagamento_novo') }}">
+    {{ csrf() }}<input type="hidden" name="fracao_id" value="{{ f.id }}"><input type="hidden" name="voltar" value="fracao">
+    <div class="modal-header"><h5 class="modal-title">Pagamento · {{ f.label }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{% set valor_sugerido = saldo.divida if saldo.divida > 0 else None %}{% include "admin/_pagamento_campos.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Registar</button></div>
+  </form>
+</div></div></div>
+
+<div class="modal fade" id="editar" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post">
+    {{ csrf() }}
+    <div class="modal-header"><h5 class="modal-title">Editar fração</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{% include "admin/_fracao_campos.html" %}</div>
+    <div class="modal-footer justify-content-between">
+      <button class="btn btn-outline-danger" form="apagarFracao"><i class="bi bi-trash"></i></button>
+      <div><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button> <button class="btn btn-primary">Guardar</button></div>
+    </div>
+  </form>
+  <form id="apagarFracao" method="post" action="{{ url_for('admin.fracao_apagar', fid=f.id) }}" data-confirm="Apagar esta fração?">{{ csrf() }}</form>
+</div></div></div>
+{% endblock %}

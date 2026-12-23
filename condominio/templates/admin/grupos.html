@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% macro campos_grupo(g=None) %}
+<div class="mb-3"><label class="form-label">Nome *</label>
+  <input class="form-control" name="nome" required maxlength="80" value="{{ g.nome if g else '' }}" placeholder="Garagem -1"></div>
+<div class="mb-3"><label class="form-label">Descrição</label>
+  <input class="form-control" name="descricao" maxlength="255" value="{{ g.descricao or '' if g else '' }}" placeholder="Eletricidade do piso -1"></div>
+<label class="form-label">Frações que pagam *</label>
+<div class="row row-cols-2 row-cols-sm-3 g-1">
+  {% for f in fracoes %}
+  <div class="col"><div class="form-check">
+    <input class="form-check-input" type="checkbox" name="fracoes" value="{{ f.id }}" id="gf{{ g.id if g else 'n' }}-{{ f.id }}"
+           {{ 'checked' if g and f in g.fracoes }}>
+    <label class="form-check-label small" for="gf{{ g.id if g else 'n' }}-{{ f.id }}">{{ f.codigo }} · {{ f.designacao }} <span class="text-body-secondary">({{ f.permilagem }}‰)</span></label>
+  </div></div>
+  {% endfor %}
+</div>
+<div class="form-text">O valor de cada fatura (depois de descontados os contadores próprios) é dividido por permilagem entre estas frações.</div>
+{% endmacro %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <div>
+    <h1 class="page-title">Garagem e outros grupos</h1>
+    <p class="text-body-secondary mb-0">Despesas pagas pela caixa ao longo do ano e cobradas só a quem usa, num acerto anual.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <form method="get"><select class="form-select" name="ano" data-autosubmit aria-label="Ano">{% for a in anos %}<option {{ 'selected' if a == ano }}>{{ a }}</option>{% endfor %}</select></form>
+    <button class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#novoGrupo"><i class="bi bi-plus-lg me-1"></i>Novo grupo</button>
+  </div>
+</div>
+<p class="small text-body-secondary mb-4"><i class="bi bi-info-circle me-1"></i>Registe cada fatura em <a href="{{ url_for('admin.despesas') }}">Despesas</a> escolhendo o grupo; aí indica também o consumo dos contadores próprios (ex.: carregador de carro elétrico).</p>
+
+{% for p in previsoes %}
+{% set g = p.grupo %}
+<div class="card mb-4">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="bi bi-diagram-3 me-1"></i>{{ g.nome }}{% if g.descricao %} <small class="text-body-secondary fw-normal">· {{ g.descricao }}</small>{% endif %}</span>
+    <span class="d-flex gap-2 align-items-center">
+      {% if p.fecho %}
+        <span class="badge text-bg-success"><i class="bi bi-lock me-1"></i>{{ ano }} fechado</span>
+        <form method="post" action="{{ url_for('admin.fecho_anular', fid=p.fecho.id) }}" data-confirm="Anular o fecho? As quotas de acerto de {{ ano }} serão removidas.">
+          {{ csrf() }}<button class="btn btn-sm btn-outline-danger">Anular fecho</button></form>
+      {% elif p.total %}
+        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#fechar{{ g.id }}"><i class="bi bi-lock me-1"></i>Fechar {{ ano }}</button>
+      {% endif %}
+      <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#editar{{ g.id }}" title="Editar grupo"><i class="bi bi-pencil"></i></button>
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="row g-4">
+      <div class="col-lg-8">
+        <div class="d-flex flex-wrap gap-3 mb-3 small">
+          <span><span class="text-body-secondary">Faturas {{ ano }}:</span> <strong>{{ p.total|euros }}</strong></span>
+          <span><span class="text-body-secondary">Meses registados:</span> <strong>{{ p.meses }}/12</strong></span>
+          {% if not p.fecho and 0 < p.meses < 12 %}<span><span class="text-body-secondary">Projeção do ano:</span> <strong>{{ p.projecao_total|euros }}</strong></span>{% endif %}
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0 table-mobile">
+            <thead><tr><th>Fração</th><th>Permilagem</th><th class="money">Contador próprio</th><th class="money">Acumulado</th><th class="money">{{ 'Acerto' if p.fecho else 'Previsão do ano' }}</th></tr></thead>
+            <tbody>
+            {% for l in p.linhas %}
+              <tr>
+                <td data-label="Fração"><a href="{{ url_for('admin.fracao', fid=l.fracao.id) }}">{{ l.fracao.label }}</a></td>
+                <td data-label="Permilagem">{{ l.fracao.permilagem }}‰</td>
+                <td class="money" data-label="Contador próprio">{{ l.contadores|euros if l.contadores else '—' }}</td>
+                <td class="money" data-label="Acumulado">{{ l.acumulado|euros }}</td>
+                <td class="money fw-semibold" data-label="{{ 'Acerto' if p.fecho else 'Previsão do ano' }}">{{ l.projecao|euros }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% if not p.fecho and 0 < p.meses < 12 %}<p class="small text-body-secondary mt-2 mb-0">A previsão projeta a média mensal dos {{ p.meses }} meses registados para os 12 meses do ano.</p>{% endif %}
+      </div>
+      <div class="col-lg-4">
+        <h2 class="h6 fw-semibold">Contadores próprios</h2>
+        <ul class="list-group list-group-flush mb-2">
+          {% for c in g.contadores %}
+          <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0">
+            <span><i class="bi bi-ev-station me-1 text-primary"></i>{{ c.nome }} <small class="text-body-secondary">· {{ c.fracao.codigo }}</small></span>
+            <form method="post" action="{{ url_for('admin.contador_apagar', cid=c.id) }}" data-confirm="Apagar este contador?">{{ csrf() }}
+              <button class="btn btn-sm btn-link text-danger p-0" title="Apagar"><i class="bi bi-trash"></i></button></form>
+          </li>
+          {% else %}<li class="list-group-item bg-transparent px-0 small text-body-secondary">Sem contadores próprios.</li>{% endfor %}
+        </ul>
+        <form method="post" action="{{ url_for('admin.contador_novo', gid=g.id) }}" class="d-flex flex-wrap gap-2">{{ csrf() }}
+          <input class="form-control form-control-sm" name="nome" required maxlength="80" placeholder="Quadro carro elétrico" style="flex: 1 1 10rem">
+          <select class="form-select form-select-sm w-auto" name="fracao_id" required aria-label="Fração">
+            {% for f in g.fracoes %}<option value="{{ f.id }}">{{ f.codigo }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-sm btn-outline-primary"><i class="bi bi-plus-lg"></i></button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="editar{{ g.id }}" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.grupo_editar', gid=g.id) }}">{{ csrf() }}
+    <div class="modal-header"><h5 class="modal-title">Editar {{ g.nome }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{{ campos_grupo(g) }}</div>
+    <div class="modal-footer justify-content-between">
+      <button class="btn btn-outline-danger" form="apagarGrupo{{ g.id }}"><i class="bi bi-trash"></i></button>
+      <div><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button> <button class="btn btn-primary">Guardar</button></div>
+    </div>
+  </form>
+  <form id="apagarGrupo{{ g.id }}" method="post" action="{{ url_for('admin.grupo_apagar', gid=g.id) }}" data-confirm="Apagar este grupo?">{{ csrf() }}</form>
+</div></div></div>
+
+{% if not p.fecho and p.total %}
+<div class="modal fade" id="fechar{{ g.id }}" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.grupo_fechar', gid=g.id) }}">{{ csrf() }}<input type="hidden" name="ano" value="{{ ano }}">
+    <div class="modal-header"><h5 class="modal-title">Fechar {{ ano }} · {{ g.nome }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <p>Vai ser emitida uma quota de acerto para cada fração, com o valor acumulado de {{ ano }} ({{ p.total|euros }} no total). As despesas deste grupo em {{ ano }} ficam bloqueadas até anular o fecho.</p>
+      {% if p.meses < 12 %}<div class="alert alert-warning py-2 small"><i class="bi bi-exclamation-triangle me-1"></i>Só há faturas de {{ p.meses }} meses. Confirme que já registou todas.</div>{% endif %}
+      <label class="form-label">Data de vencimento *</label>
+      <input class="form-control" type="date" name="vencimento" required value="{{ hoje.isoformat() }}">
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Fechar e emitir</button></div>
+  </form>
+</div></div></div>
+{% endif %}
+{% else %}
+<div class="card"><div class="card-body text-center text-body-secondary py-5">
+  <i class="bi bi-diagram-3 fs-2 d-block mb-2"></i>Ainda não há grupos. Crie, por exemplo, "Garagem -1" e "Garagem -2".
+</div></div>
+{% endfor %}
+
+<div class="modal fade" id="novoGrupo" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.grupo_novo') }}">{{ csrf() }}
+    <div class="modal-header"><h5 class="modal-title">Novo grupo</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">{{ campos_grupo() }}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Criar</button></div>
+  </form>
+</div></div></div>
+{% endblock %}

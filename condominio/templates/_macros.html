@@ -1,0 +1,67 @@
+{% macro kpi(label, value, icon, variant='', sub=None) %}
+<div class="card kpi h-100">
+  <div class="card-body d-flex gap-3 align-items-start">
+    <span class="kpi-icon {{ 'is-' ~ variant if variant }}"><i class="bi bi-{{ icon }}"></i></span>
+    <div class="min-w-0">
+      <div class="kpi-label">{{ label }}</div>
+      <div class="kpi-value">{{ value }}</div>
+      {% if sub %}<div class="small text-body-secondary">{{ sub }}</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro estado_divida(divida) %}
+  {% if divida > 0 %}<span class="badge text-bg-danger"><i class="bi bi-exclamation-circle me-1"></i>Em dívida</span>
+  {% elif divida < 0 %}<span class="badge text-bg-info"><i class="bi bi-plus-circle me-1"></i>Com crédito</span>
+  {% else %}<span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Em dia</span>{% endif %}
+{% endmacro %}
+
+{% macro estado_ocorrencia(e) %}
+  {% set cls = {'aberta': 'warning', 'em_curso': 'primary', 'resolvida': 'success'}[e] %}
+  {% set ico = {'aberta': 'circle', 'em_curso': 'arrow-repeat', 'resolvida': 'check-circle'}[e] %}
+  <span class="badge text-bg-{{ cls }}"><i class="bi bi-{{ ico }} me-1"></i>{{ ESTADOS_OCORRENCIA[e] }}</span>
+{% endmacro %}
+
+{% macro categorias_bars(categorias) %}
+  {% set maxv = (categorias|map(attribute=1)|max) if categorias else 1 %}
+  {% set total = categorias|sum(attribute=1) %}
+  {% for cat, v in categorias %}
+  <div class="mb-2">
+    <div class="d-flex justify-content-between small mb-1">
+      <span>{{ cat }}</span>
+      <span class="text-body-secondary">{{ v|euros }} · {{ (100 * v / total)|round|int }}%</span>
+    </div>
+    <div class="catbar-track"><div class="catbar" style="width: {{ (100 * v / maxv)|round(1) }}%" title="{{ cat }}: {{ v|euros }}"></div></div>
+  </div>
+  {% else %}
+  <p class="text-body-secondary small mb-0">Sem despesas registadas este ano.</p>
+  {% endfor %}
+{% endmacro %}
+
+{% macro previsao_fracao(previsoes, ano) %}
+{# previsoes: lista de (Previsao, LinhaPrevisao) de uma ou mais frações #}
+{% if previsoes %}
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-diagram-3 me-1"></i>Garagem e grupos · {{ ano }}</div>
+  <ul class="list-group list-group-flush">
+    {% for p, l in previsoes %}
+    <li class="list-group-item bg-transparent">
+      <div class="d-flex justify-content-between gap-2">
+        <span class="fw-semibold">{{ p.grupo.nome }} <small class="text-body-secondary fw-normal">· {{ l.fracao.codigo }}</small></span>
+        <span class="money fw-semibold">{{ l.projecao|euros }}</span>
+      </div>
+      <div class="small text-body-secondary">
+        {% if p.fecho %}Ano fechado: valor incluído na conta corrente.
+        {% elif p.meses %}Acumulado {{ l.acumulado|euros }} em {{ p.meses }} {{ 'mês' if p.meses == 1 else 'meses' }}{% if p.meses < 12 %} · previsão para o ano{% endif %}. Pago no acerto anual.
+        {% else %}Ainda sem faturas registadas.{% endif %}
+        {% if l.contadores %}<br>Inclui {{ l.contadores|euros }} do contador próprio.{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endmacro %}

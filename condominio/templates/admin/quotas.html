@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="page-title">Quotas</h1>
+    <p class="text-body-secondary mb-0">Mensal: {{ mensal|euros }} + fundo de reserva {{ fr_mensal|euros }}, repartidos por permilagem</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <form method="post" action="{{ url_for('admin.quotas_emitir') }}" class="d-flex gap-2">
+      {{ csrf() }}
+      <input type="month" class="form-control" name="periodo" value="{{ periodo }}" required style="max-width: 11rem">
+      <button class="btn btn-primary text-nowrap"><i class="bi bi-lightning-charge me-1"></i>Emitir mês</button>
+    </form>
+    <button class="btn btn-outline-secondary text-nowrap" data-bs-toggle="modal" data-bs-target="#extra"><i class="bi bi-plus-lg me-1"></i>Quota extra</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Quotas de {{ periodo|periodo }} · total {{ total|euros }}</span>
+    <form method="get" class="d-flex gap-2">
+      <select class="form-select form-select-sm" name="periodo" data-autosubmit>
+        {% for p in periodos %}<option value="{{ p }}" {{ 'selected' if p == periodo }}>{{ p|periodo }}</option>{% endfor %}
+        {% if periodo not in periodos %}<option selected value="{{ periodo }}">{{ periodo|periodo }}</option>{% endif %}
+      </select>
+    </form>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 table-mobile">
+      <thead><tr><th class="ps-3">Fração</th><th>Tipo</th><th>Descrição</th><th>Vencimento</th><th class="money">Valor</th><th class="pe-3"></th></tr></thead>
+      <tbody>
+      {% for q in lista %}
+        <tr>
+          <td class="ps-3" data-label="Fração"><a href="{{ url_for('admin.fracao', fid=q.fracao_id) }}">{{ q.fracao.label }}</a></td>
+          <td data-label="Tipo"><span class="badge {{ {'ordinaria':'text-bg-primary','fundo_reserva':'text-bg-secondary','extra':'text-bg-warning','rateio':'text-bg-info'}.get(q.tipo, 'text-bg-light') }}">{{ TIPOS_QUOTA[q.tipo] }}</span></td>
+          <td data-label="Descrição">{{ q.descricao }}</td>
+          <td data-label="Vencimento">{{ q.vencimento|data }}</td>
+          <td class="money" data-label="Valor">{{ q.valor_cents|euros }}</td>
+          <td class="pe-3 text-end">
+            <form method="post" action="{{ url_for('admin.quota_apagar', qid=q.id) }}" data-confirm="Anular esta quota?">
+              {{ csrf() }}<button class="btn btn-sm btn-link text-danger p-0" title="Anular"><i class="bi bi-x-circle"></i></button></form>
+          </td>
+        </tr>
+      {% else %}
+        <tr><td colspan="6" class="text-center text-body-secondary p-4">Ainda não foram emitidas quotas para {{ periodo|periodo }}.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal fade" id="extra" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+  <form method="post" action="{{ url_for('admin.quotas_extra') }}">
+    {{ csrf() }}
+    <div class="modal-header"><h5 class="modal-title">Quota extraordinária</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <p class="small text-body-secondary">O valor total é repartido por todas as frações de acordo com a permilagem.</p>
+      <div class="mb-3"><label class="form-label">Descrição *</label><input class="form-control" name="descricao" required maxlength="200" placeholder="Ex.: Obras na cobertura"></div>
+      <div class="row g-3">
+        <div class="col-6"><label class="form-label">Valor total (€) *</label><input class="form-control" name="valor" inputmode="decimal" required></div>
+        <div class="col-6"><label class="form-label">Vencimento *</label><input class="form-control" type="date" name="vencimento" required value="{{ hoje.isoformat() }}"></div>
+      </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary">Emitir</button></div>
+  </form>
+</div></div></div>
+{% endblock %}
